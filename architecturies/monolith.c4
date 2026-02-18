@@ -1,0 +1,27 @@
+model {
+  buyer  = actor 'Buyer'
+  seller = actor 'Seller'
+
+  marketplace_monolith = system 'Marketplace ' {
+    backend = service 'Marketplace Backend (Monolith)'
+    maindb  = database 'Main DB'
+
+
+    buyer  -> backend 'sync HTTP'
+    seller -> backend 'sync HTTP'
+    backend -[sync]-> maindb 'read/write'
+  }
+}
+
+views {
+  view l1_Monolith {
+    title 'Monolith L1'
+    include buyer
+    include seller
+    include marketplace_monolith
+  }
+  view l2_monolith of marketplace_monolith {
+    title 'Monolith L2'
+    include marketplace_monolith.**
+  }
+}

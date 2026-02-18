@@ -1,0 +1,88 @@
+specification {
+  element actor
+  element system
+  element service
+  element database
+
+  relationship sync
+}
+
+model {
+
+  marketplace = system 'Marketplace' {
+
+    auth = system 'Auth Domain'
+
+    userDomain = system 'User domain' {
+      user = service 'User Service'
+      userDb = database 'User DB'
+      user -[sync]-> userDb
+    }
+
+    productsDomain = system 'Products domain' {
+      products = service 'Products Service'
+      productsDb = database 'Products DB'
+      products -[sync]-> productsDb
+    }
+
+    cartDomain = system 'Cart domain' {
+      cart = service 'Cart Service'
+      cartDb = database 'Cart DB'
+      cart -[sync]-> cartDb
+    }
+
+    ordersDomain = system 'Orders domain' {
+      orders = service 'Orders Service'
+      ordersDb = database 'Orders DB'
+      orders -[sync]-> ordersDb
+    }
+
+    reviewsDomain = system 'Reviews domain' {
+      reviews = service 'Reviews Service'
+      reviewsDb = database 'Reviews DB'
+      reviews -[sync]-> reviewsDb
+    }
+
+    paymentsDomain = system 'Payments domain' {
+      payments = service 'Payments Service'
+      paymentsDb = database 'Payments DB'
+      payments -[sync]-> paymentsDb
+    }
+
+
+
+
+    notifications = system 'Notifications Domain'
+
+    buyer  -> marketplace 'browse/buy'
+    seller -> marketplace 'manage products'
+
+    auth -[sync]-> user 'create/read profile'
+
+    cart   -[sync]-> products 'get product'
+    orders -[sync]-> products 'get product'
+    products -[sync]-> reviews 'get reviews'
+    orders -[sync]-> payments 'init payment / get status'
+    payments -[sync]-> notifications 'payment status changed'
+
+    user -[sync]-> orders 'read user orders'
+    user -[sync]-> cart   'read user cart'
+
+    auth   -[sync]-> notifications 'user registered / reset password'
+    orders -[sync]-> notifications 'order status changed'
+  }
+}
+
+views {
+  view index {
+    title 'Microservices L1'
+    include buyer
+    include seller
+    include marketplace
+  }
+
+  view l2 of marketplace {
+    title 'Microservices L2'
+    include marketplace.**
+  }
+}
