@@ -1,0 +1,81 @@
+specification {
+  element actor
+  element system
+  element application
+  element service
+  element database
+  element queue
+
+  relationship sync
+  relationship async
+}
+
+model {
+  buyer  = actor 'Buyer'
+  seller = actor 'Seller'
+
+  marketplace = system 'Marketplace' {
+
+    web = application 'Web App'
+
+    // entrypoint (если хочешь без него — убери и веди стрелки web -> нужные сервисы)
+    api = service 'Public API / BFF'
+
+    auth = service 'Auth' {
+      db = database 'Auth DB'
+    }
+
+    user = service 'User' {
+      db = database 'User DB'
+    }
+
+    catalog = service 'Products (Catalog)' {
+      db = database 'Catalog DB'
+    }
+
+    cart = service 'Cart' {
+      db = database 'Cart DB'
+    }
+
+    orders = service 'Orders' {
+      db = database 'Orders DB'
+    }
+
+    reviews = service 'Reviews' {
+      db = database 'Reviews DB'
+    }
+
+    notifications = service 'Notifications' {
+      db = database 'Notifications DB'
+    }
+
+    bus = queue 'Message Broker'
+
+    buyer  -> web 'browse/buy'
+    seller -> web 'manage products'
+
+    web -[sync]-> api
+
+    api -[sync]-> auth 'login/validate'
+    api -[sync]-> user 'profile'
+    api -[sync]-> catalog 'browse products'
+    api -[sync]-> cart 'cart operations'
+    api -[sync]-> orders 'checkout / orders'
+    api -[sync]-> reviews 'reviews'
+
+    cart   -[sync]-> catalog 'get product snapshot/price'
+    orders -[sync]-> catalog 'validate items / price'
+
+    // async-уведомления через брокер
+    orders -[async]-> bus 'OrderStatusChanged'
+    auth   -[async]-> bus 'UserRegistered'
+    bus    -[async]-> notifications 'events'
+  }
+}
+
+views {
+  view index {
+    title 'Marketplace - Containers (L2)'
+    include *
+  }
+}
