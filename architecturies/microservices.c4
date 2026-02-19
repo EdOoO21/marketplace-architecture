@@ -1,81 +1,88 @@
 specification {
   element actor
   element system
-  element application
   element service
   element database
-  element queue
 
   relationship sync
-  relationship async
 }
 
 model {
-  buyer  = actor 'Buyer'
-  seller = actor 'Seller'
 
   marketplace = system 'Marketplace' {
 
-    web = application 'Web App'
+    auth = system 'Auth Domain'
 
-    // entrypoint (если хочешь без него — убери и веди стрелки web -> нужные сервисы)
-    api = service 'Public API / BFF'
-
-    auth = service 'Auth' {
-      db = database 'Auth DB'
+    userDomain = system 'User domain' {
+      user = service 'User Service'
+      userDb = database 'User DB'
+      user -[sync]-> userDb
     }
 
-    user = service 'User' {
-      db = database 'User DB'
+    productsDomain = system 'Products domain' {
+      products = service 'Products Service'
+      productsDb = database 'Products DB'
+      products -[sync]-> productsDb
     }
 
-    catalog = service 'Products (Catalog)' {
-      db = database 'Catalog DB'
+    cartDomain = system 'Cart domain' {
+      cart = service 'Cart Service'
+      cartDb = database 'Cart DB'
+      cart -[sync]-> cartDb
     }
 
-    cart = service 'Cart' {
-      db = database 'Cart DB'
+    ordersDomain = system 'Orders domain' {
+      orders = service 'Orders Service'
+      ordersDb = database 'Orders DB'
+      orders -[sync]-> ordersDb
     }
 
-    orders = service 'Orders' {
-      db = database 'Orders DB'
+    reviewsDomain = system 'Reviews domain' {
+      reviews = service 'Reviews Service'
+      reviewsDb = database 'Reviews DB'
+      reviews -[sync]-> reviewsDb
     }
 
-    reviews = service 'Reviews' {
-      db = database 'Reviews DB'
+    paymentsDomain = system 'Payments domain' {
+      payments = service 'Payments Service'
+      paymentsDb = database 'Payments DB'
+      payments -[sync]-> paymentsDb
     }
 
-    notifications = service 'Notifications' {
-      db = database 'Notifications DB'
-    }
 
-    bus = queue 'Message Broker'
 
-    buyer  -> web 'browse/buy'
-    seller -> web 'manage products'
 
-    web -[sync]-> api
+    notifications = system 'Notifications Domain'
 
-    api -[sync]-> auth 'login/validate'
-    api -[sync]-> user 'profile'
-    api -[sync]-> catalog 'browse products'
-    api -[sync]-> cart 'cart operations'
-    api -[sync]-> orders 'checkout / orders'
-    api -[sync]-> reviews 'reviews'
+    buyer  -> marketplace 'browse/buy'
+    seller -> marketplace 'manage products'
 
-    cart   -[sync]-> catalog 'get product snapshot/price'
-    orders -[sync]-> catalog 'validate items / price'
+    auth -[sync]-> user 'create/read profile'
 
-    // async-уведомления через брокер
-    orders -[async]-> bus 'OrderStatusChanged'
-    auth   -[async]-> bus 'UserRegistered'
-    bus    -[async]-> notifications 'events'
+    cart   -[sync]-> products 'get product'
+    orders -[sync]-> products 'get product'
+    products -[sync]-> reviews 'get reviews'
+    orders -[sync]-> payments 'init payment / get status'
+    payments -[sync]-> notifications 'payment status changed'
+
+    user -[sync]-> orders 'read user orders'
+    user -[sync]-> cart   'read user cart'
+
+    auth   -[sync]-> notifications 'user registered / reset password'
+    orders -[sync]-> notifications 'order status changed'
   }
 }
 
 views {
   view index {
-    title 'Marketplace - Containers (L2)'
-    include *
+    title 'Microservices L1'
+    include buyer
+    include seller
+    include marketplace
+  }
+
+  view l2 of marketplace {
+    title 'Microservices L2'
+    include marketplace.**
   }
 }
